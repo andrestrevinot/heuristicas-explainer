@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0C1015">
+<title>Heurística vs. Metaheurística</title>
+<!-- Open Graph: tarjeta limpia al compartir la URL (ej. en GitHub Pages). Sustituye og:image por una captura/imagen propia. -->
+<meta property="og:type" content="article">
+<meta property="og:title" content="Heurística vs. Metaheurística">
+<meta property="og:description" content="Dos formas de buscar una buena solución cuando hallar la óptima es demasiado caro: regla directa vs. exploración guiada del espacio.">
+<!-- <meta property="og:image" content="https://TU-DOMINIO/preview.png"> -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Heurística vs. Metaheurística">
+<meta name="twitter:description" content="Regla directa vs. exploración guiada del espacio de soluciones.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0C1015;
+    --ink-2:#11161D;
+    --surface:#141A22;
+    --surface-2:#1A222B;
+    --line:#28333F;
+    --line-soft:#1E2832;
+    --text:#D9E0E8;
+    --text-dim:#8C98A5;
+    --text-faint:#5C6773;
+
+    /* Heurística — cálido, directo, una trayectoria (acero fundido) */
+    --amber:#E8A24C;
+    --amber-soft:#F2C089;
+    --amber-deep:#C97E33;
+    --amber-glow:rgba(232,162,76,.14);
+
+    /* Metaheurística — frío, elevado, exploratorio */
+    --iris:#8C90F2;
+    --iris-soft:#B4B7F8;
+    --iris-deep:#6B70E0;
+    --iris-glow:rgba(140,144,242,.16);
+
+    --font-display:"Archivo","Segoe UI",system-ui,sans-serif;
+    --font-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+    --font-mono:"IBM Plex Mono","Cascadia Code",ui-monospace,monospace;
+
+    --maxw:1080px;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+
+  html{scroll-behavior:smooth;background:var(--ink)}
+
+  body{
+    background:var(--ink);
+    color:var(--text);
+    font-family:var(--font-body);
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overflow-x:hidden;
+  }
+
+  .wrap{
+    max-width:var(--maxw);
+    margin:0 auto;
+    padding:0 28px;
+  }
+
+  /* ---------- eyebrow / labels ---------- */
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    font-weight:500;
+    letter-spacing:.28em;
+    text-transform:uppercase;
+    color:var(--text-faint);
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;
+    padding:84px 0 56px;
+    overflow:hidden;
+  }
+  .hero::before{
+    content:"";
+    position:absolute;
+    inset:-40% -20% 0 -20%;
+    background:
+      repeating-radial-gradient(circle at 70% 18%,
+        transparent 0,
+        transparent 46px,
+        rgba(140,144,242,.05) 47px,
+        rgba(140,144,242,.05) 48px),
+      repeating-radial-gradient(circle at 70% 18%,
+        transparent 0,
+        transparent 46px,
+        rgba(232,162,76,.035) 49px,
+        rgba(232,162,76,.035) 50px);
+    -webkit-mask-image:linear-gradient(180deg,#000 0%,transparent 78%);
+    mask-image:linear-gradient(180deg,#000 0%,transparent 78%);
+    pointer-events:none;
+    z-index:0;
+  }
+  .hero .wrap{position:relative;z-index:1}
+
+  .hero-eyebrow{margin-bottom:22px}
+
+  h1{
+    font-family:var(--font-display);
+    font-weight:800;
+    font-size:clamp(2.6rem,7vw,4.7rem);
+    line-height:.98;
+    letter-spacing:-.025em;
+    color:#F3F6F9;
+  }
+  h1 .vs{
+    display:inline-block;
+    font-weight:500;
+    font-style:italic;
+    color:var(--text-faint);
+    letter-spacing:-.01em;
+    padding:0 .12em;
+  }
+  h1 .h-amber{color:var(--amber)}
+  h1 .h-iris{color:var(--iris)}
+
+  .thesis{
+    margin-top:26px;
+    max-width:620px;
+    font-size:1.12rem;
+    color:var(--text-dim);
+  }
+  .thesis b{color:var(--text);font-weight:600}
+
+  /* ---------- LANDSCAPE ---------- */
+  .landscape{
+    margin-top:48px;
+    background:linear-gradient(180deg,var(--ink-2),#0A0E13);
+    border:1px solid var(--line-soft);
+    border-radius:16px;
+    padding:18px 18px 14px;
+  }
+  .landscape svg{width:100%;height:auto;display:block}
+
+  .ls-grid-text{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:.04em;
+    fill:var(--text-faint);
+  }
+  .flag-text{
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:.06em;
+  }
+
+  .legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px 22px;
+    margin-top:16px;
+    padding-top:14px;
+    border-top:1px solid var(--line-soft);
+  }
+  .legend-item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-family:var(--font-mono);
+    font-size:12.5px;
+    color:var(--text-dim);
+  }
+  .swatch{width:22px;height:0;border-top-width:3px;border-top-style:solid;border-radius:2px}
+  .swatch.amber{border-color:var(--amber)}
+  .swatch.iris{border-color:var(--iris);border-top-style:dashed}
+  .legend-item b{color:var(--text);font-weight:600;margin-right:2px}
+
+  /* ---------- SECTION SCAFFOLD ---------- */
+  section{padding:62px 0}
+  .section-head{margin-bottom:34px}
+  .section-head h2{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:clamp(1.6rem,3.6vw,2.3rem);
+    letter-spacing:-.02em;
+    margin-top:12px;
+    color:#EDF1F5;
+  }
+
+  /* ---------- DEFINITIONS ---------- */
+  .defs{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:22px;
+  }
+  .def{
+    position:relative;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:30px 28px 28px;
+    overflow:hidden;
+  }
+  .def::before{
+    content:"";
+    position:absolute;left:0;top:0;bottom:0;width:3px;
+  }
+  .def.amber::before{background:linear-gradient(180deg,var(--amber),var(--amber-deep))}
+  .def.iris::before{background:linear-gradient(180deg,var(--iris),var(--iris-deep))}
+  .def-tag{
+    font-family:var(--font-mono);
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+  }
+  .def.amber .def-tag{color:var(--amber)}
+  .def.iris .def-tag{color:var(--iris)}
+  .def h3{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:1.45rem;
+    letter-spacing:-.01em;
+    margin:8px 0 16px;
+    color:#EFF2F6;
+  }
+  .def .lede{font-size:1.02rem;color:var(--text)}
+  .def .behavior{
+    margin-top:18px;
+    padding-top:16px;
+    border-top:1px solid var(--line-soft);
+    font-size:.94rem;
+    color:var(--text-dim);
+  }
+  .def .behavior .k{
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--text-faint);
+    display:block;
+    margin-bottom:6px;
+  }
+
+  /* ---------- AXES (la diferencia esencial) ---------- */
+  .axes{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    overflow:hidden;
+  }
+  .axis-head,.axis-row{
+    display:grid;
+    grid-template-columns:1fr 168px 1fr;
+    align-items:center;
+  }
+  .axis-head{
+    border-bottom:1px solid var(--line);
+    background:var(--ink-2);
+  }
+  .axis-head .col{
+    font-family:var(--font-mono);
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    padding:15px 24px;
+  }
+  .axis-head .col.h{color:var(--amber);text-align:right}
+  .axis-head .col.m{color:var(--iris)}
+  .axis-head .col.mid{text-align:center;color:var(--text-faint);letter-spacing:.14em}
+
+  .axis-row{border-bottom:1px solid var(--line-soft)}
+  .axis-row:last-child{border-bottom:none}
+  .axis-row .side{padding:17px 24px;font-size:.96rem}
+  .axis-row .side.h{text-align:right;color:var(--text)}
+  .axis-row .side.m{color:var(--text)}
+  .axis-row .label{
+    text-align:center;
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--text-faint);
+    padding:0 8px;
+    border-left:1px solid var(--line-soft);
+    border-right:1px solid var(--line-soft);
+    align-self:stretch;
+    display:flex;align-items:center;justify-content:center;
+  }
+
+  /* ---------- PROS & CONS ---------- */
+  .pc-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:22px;
+  }
+  .pc-card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:28px 26px 26px;
+  }
+  .pc-card .pc-title{
+    display:flex;align-items:center;gap:11px;
+    font-family:var(--font-display);
+    font-weight:700;font-size:1.3rem;letter-spacing:-.01em;
+    margin-bottom:22px;
+  }
+  .pc-dot{width:11px;height:11px;border-radius:50%}
+  .pc-card.amber .pc-title{color:var(--amber-soft)}
+  .pc-card.amber .pc-dot{background:var(--amber)}
+  .pc-card.iris .pc-title{color:var(--iris-soft)}
+  .pc-card.iris .pc-dot{background:var(--iris)}
+
+  .pc-block + .pc-block{margin-top:22px}
+  .pc-block .pc-k{
+    font-family:var(--font-mono);
+    font-size:10.5px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;
+    margin-bottom:12px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .pc-k.pro{color:#7FCB97}
+  .pc-k.con{color:#D98080}
+  .pc-list{list-style:none;display:flex;flex-direction:column;gap:9px}
+  .pc-list li{
+    position:relative;
+    padding-left:22px;
+    font-size:.95rem;
+    color:var(--text);
+  }
+  .pc-list li::before{
+    position:absolute;left:0;top:0;
+    font-family:var(--font-mono);
+    font-size:.85rem;
+    line-height:1.7;
+  }
+  .pc-list.pro li::before{content:"+";color:#6FBF89;font-weight:600}
+  .pc-list.con li::before{content:"−";color:#CF7A7A;font-weight:600}
+
+  /* ---------- EXAMPLES ---------- */
+  .ex-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .ex-col .ex-h{
+    font-family:var(--font-mono);
+    font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;
+    margin-bottom:16px;display:flex;align-items:center;gap:9px;
+  }
+  .ex-col.amber .ex-h{color:var(--amber)}
+  .ex-col.iris .ex-h{color:var(--iris)}
+  .ex-bar{width:26px;height:2px;border-radius:2px}
+  .ex-col.amber .ex-bar{background:var(--amber)}
+  .ex-col.iris .ex-bar{background:var(--iris)}
+  .chips{display:flex;flex-wrap:wrap;gap:9px}
+  .chip{
+    font-family:var(--font-mono);
+    font-size:12.5px;
+    padding:8px 13px;
+    border-radius:8px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    color:var(--text-dim);
+    cursor:pointer;
+    text-align:left;
+    transition:border-color .2s ease,color .2s ease,transform .2s ease,background .2s ease;
+  }
+  .chip:focus-visible{outline:2px solid var(--text-dim);outline-offset:2px}
+  .ex-col.amber .chip:hover{border-color:var(--amber-deep);color:var(--amber-soft);transform:translateY(-2px)}
+  .ex-col.iris .chip:hover{border-color:var(--iris-deep);color:var(--iris-soft);transform:translateY(-2px)}
+  .ex-col.amber .chip.active{border-color:var(--amber);color:var(--amber-soft);background:var(--amber-glow);box-shadow:inset 0 0 0 1px var(--amber)}
+  .ex-col.iris .chip.active{border-color:var(--iris);color:var(--iris-soft);background:var(--iris-glow);box-shadow:inset 0 0 0 1px var(--iris)}
+
+  /* ---------- DETAIL PANEL ---------- */
+  .ex-detail{
+    max-height:0;
+    margin-top:0;
+    opacity:0;
+    overflow:hidden;
+    transform:translateY(10px);
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-left-width:3px;
+    border-radius:12px;
+    transition:max-height .45s ease,opacity .35s ease,transform .35s ease,margin-top .45s ease,padding .45s ease;
+    padding:0 26px;
+  }
+  .ex-detail.show{
+    max-height:620px;
+    margin-top:26px;
+    opacity:1;
+    transform:none;
+    padding:24px 26px;
+  }
+  .ex-detail.amber{border-left-color:var(--amber)}
+  .ex-detail.iris{border-left-color:var(--iris)}
+  .ex-detail-tag{
+    font-family:var(--font-mono);
+    font-size:10.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;
+  }
+  .ex-detail.amber .ex-detail-tag{color:var(--amber)}
+  .ex-detail.iris .ex-detail-tag{color:var(--iris)}
+  .ex-detail-name{
+    font-family:var(--font-display);
+    font-weight:700;font-size:1.32rem;letter-spacing:-.01em;
+    margin:7px 0 12px;color:#EFF2F6;
+  }
+  .ex-detail-body{font-size:.99rem;color:var(--text);margin:0}
+  .ex-detail-body b{color:#EFF2F6;font-weight:600}
+  .ex-detail-case{
+    margin:16px 0 0;
+    font-size:.92rem;color:var(--text-dim);
+    display:flex;gap:11px;align-items:baseline;
+  }
+  .case-lbl{
+    font-family:var(--font-mono);
+    font-size:9.5px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;
+    padding:3px 8px;border-radius:5px;white-space:nowrap;
+    border:1px solid var(--line);
+  }
+  .ex-detail.amber .case-lbl{color:var(--amber);border-color:var(--amber-deep)}
+  .ex-detail.iris .case-lbl{color:var(--iris);border-color:var(--iris-deep)}
+  .ex-hint{
+    font-family:var(--font-mono);
+    font-size:11.5px;letter-spacing:.04em;color:var(--text-faint);
+    margin-top:18px;
+  }
+  .ex-detail.show + .ex-hint{display:none}
+
+  /* ---------- RELATION / CLOSE ---------- */
+  .relation{
+    background:linear-gradient(135deg,var(--amber-glow),transparent 40%),
+               linear-gradient(225deg,var(--iris-glow),transparent 40%),
+               var(--surface);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:38px 34px;
+  }
+  .relation p{font-size:1.06rem;color:var(--text)}
+  .relation p + p{margin-top:18px}
+  .relation .lead-line{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:1.2rem;
+    color:#EFF2F6;
+    letter-spacing:-.01em;
+    margin-bottom:18px;
+  }
+  .relation .amber-t{color:var(--amber-soft);font-weight:600}
+  .relation .iris-t{color:var(--iris-soft);font-weight:600}
+
+  .caveat{
+    margin-top:22px;
+    display:flex;gap:16px;align-items:flex-start;
+    padding:20px 22px;
+    background:var(--ink-2);
+    border:1px solid var(--line-soft);
+    border-radius:12px;
+  }
+  .caveat .c-mark{
+    font-family:var(--font-mono);
+    font-size:11px;font-weight:600;letter-spacing:.16em;
+    color:var(--text-faint);
+    padding-top:3px;white-space:nowrap;
+  }
+  .caveat p{font-size:.96rem;color:var(--text-dim);margin:0}
+  .caveat code{
+    font-family:var(--font-mono);
+    font-size:.86em;
+    color:var(--text);
+    background:var(--surface-2);
+    padding:1px 6px;border-radius:5px;
+  }
+  .caveat.pure{
+    margin-top:14px;
+    border-color:var(--line-soft);
+    border-left:3px solid var(--iris);
+  }
+  .caveat.pure .c-mark{color:var(--iris)}
+  .caveat.pure p b{color:#EFF2F6;font-weight:600}
+
+  footer{
+    padding:40px 0 60px;
+    border-top:1px solid var(--line-soft);
+    margin-top:20px;
+  }
+  footer p{
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    letter-spacing:.04em;
+    color:var(--text-faint);
+  }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width:760px){
+    .defs,.pc-grid,.ex-grid{grid-template-columns:1fr}
+    .axis-head,.axis-row{grid-template-columns:1fr 92px 1fr}
+    .axis-head .col,.axis-row .side{padding-left:14px;padding-right:14px;font-size:.88rem}
+    .axis-row .label{font-size:9.5px;letter-spacing:.04em}
+    .hero{padding-top:60px}
+    .caveat{flex-direction:column;gap:8px}
+  }
+
+  /* ---------- ANIMATION ---------- */
+  .draw{
+    stroke-dasharray:1;
+    stroke-dashoffset:1;
+    animation:draw 1.2s ease forwards;
+  }
+  #terrain.draw{animation-delay:.15s}
+  #h-path.draw{animation:draw .9s ease forwards;animation-delay:1.25s}
+  #m-path.draw{animation:draw 1.1s ease forwards;animation-delay:2.0s}
+
+  @keyframes draw{to{stroke-dashoffset:0}}
+
+  .fade-pop{opacity:0;transform:scale(.6);transform-box:fill-box;transform-origin:center;animation:pop .5s cubic-bezier(.34,1.56,.64,1) forwards}
+  .sample{animation:pop .45s cubic-bezier(.34,1.56,.64,1) forwards}
+  #s1{animation-delay:1.95s}
+  #s2{animation-delay:2.08s}
+  #s3{animation-delay:2.21s}
+  #s4{animation-delay:2.34s}
+  #h-marker{animation-delay:2.15s}
+  #h-flag{animation-delay:2.3s}
+  #m-marker{animation-delay:3.05s}
+  #m-flag{animation-delay:3.2s}
+
+  @keyframes pop{to{opacity:1;transform:scale(1)}}
+
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .draw,#terrain.draw,#h-path.draw,#m-path.draw{animation:none;stroke-dashoffset:0}
+    .fade-pop,.sample{animation:none;opacity:1;transform:none}
+    .reveal{opacity:1;transform:none;transition:none}
+  }
+</style>
+</head>
+<body>
+
+  <!-- ===================== HERO ===================== -->
+  <header class="hero">
+    <div class="wrap">
+      <div class="eyebrow hero-eyebrow">Optimización · Búsqueda de soluciones</div>
+      <h1><span class="h-amber">Heurística</span> <span class="vs">vs.</span> <span class="h-iris">Metaheurística</span></h1>
+      <p class="thesis">Dos formas de buscar una buena solución cuando encontrar la óptima es demasiado caro. Una sigue una <b>regla directa</b> y se conforma con la primera buena cima; la otra <b>explora el terreno completo</b> para no quedarse atrapada.</p>
+
+      <!-- ===== SOLUTION LANDSCAPE ===== -->
+      <div class="landscape">
+        <svg viewBox="0 0 820 380" role="img" aria-label="Paisaje de soluciones: una heurística asciende a un óptimo local y se detiene; una metaheurística explora y alcanza el óptimo global.">
+          <defs>
+            <linearGradient id="terrainFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2B3742" stop-opacity=".55"/>
+              <stop offset="100%" stop-color="#2B3742" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="amberStroke" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#C97E33"/>
+              <stop offset="100%" stop-color="#F2C089"/>
+            </linearGradient>
+            <filter id="soft"><feGaussianBlur stdDeviation="2.2"/></filter>
+          </defs>
+
+          <!-- axis hints -->
+          <line x1="56" y1="36" x2="56" y2="332" stroke="#28333F" stroke-width="1"/>
+          <line x1="56" y1="332" x2="792" y2="332" stroke="#28333F" stroke-width="1"/>
+          <text class="ls-grid-text" x="62" y="50">▲ valor objetivo</text>
+          <text class="ls-grid-text" x="700" y="350">espacio de soluciones ▶</text>
+
+          <!-- terrain fill (static) -->
+          <path d="M56,250 C112,232 138,190 182,178 C222,168 240,238 274,250 C320,266 342,162 382,150 C426,138 452,250 486,242 C536,232 572,118 612,98 C656,116 682,184 712,202 C742,218 766,238 792,244 L792,332 L56,332 Z"
+                fill="url(#terrainFill)"/>
+
+          <!-- terrain line (animated draw) -->
+          <path id="terrain" class="draw" pathLength="1"
+                d="M56,250 C112,232 138,190 182,178 C222,168 240,238 274,250 C320,266 342,162 382,150 C426,138 452,250 486,242 C536,232 572,118 612,98 C656,116 682,184 712,202 C742,218 766,238 792,244"
+                fill="none" stroke="#46566A" stroke-width="2.5" stroke-linecap="round"/>
+
+          <!-- HEURÍSTICA: hill-climb up to local optimum, then stops -->
+          <path id="h-path" class="draw" pathLength="1"
+                d="M306,260 C330,266 360,178 382,150"
+                fill="none" stroke="url(#amberStroke)" stroke-width="3.5" stroke-linecap="round"/>
+
+          <!-- METAHEURÍSTICA: scattered samples then jump to global optimum -->
+          <g class="sample fade-pop" id="s1"><circle cx="182" cy="178" r="5" fill="#8C90F2" opacity=".55"/></g>
+          <g class="sample fade-pop" id="s2"><circle cx="274" cy="250" r="5" fill="#8C90F2" opacity=".55"/></g>
+          <g class="sample fade-pop" id="s3"><circle cx="486" cy="242" r="5" fill="#8C90F2" opacity=".55"/></g>
+          <g class="sample fade-pop" id="s4"><circle cx="712" cy="202" r="5" fill="#8C90F2" opacity=".55"/></g>
+
+          <path id="m-path" class="draw" pathLength="1"
+                d="M182,178 L274,250 L486,242 L612,98"
+                fill="none" stroke="#8C90F2" stroke-width="2.5" stroke-linecap="round"
+                stroke-dasharray="1" stroke-dashoffset="1" style="stroke-dasharray:6 6"/>
+
+          <!-- HEURÍSTICA marker + flag (local optimum) -->
+          <g id="h-marker" class="fade-pop">
+            <circle cx="382" cy="150" r="9" fill="#E8A24C" opacity=".22" filter="url(#soft)"/>
+            <circle cx="382" cy="150" r="6" fill="#0C1015" stroke="#E8A24C" stroke-width="2.5"/>
+          </g>
+          <g id="h-flag" class="fade-pop">
+            <line x1="382" y1="150" x2="382" y2="116" stroke="#C97E33" stroke-width="1.2" stroke-dasharray="2 2"/>
+            <rect x="300" y="96" width="118" height="22" rx="5" fill="#1A1208" stroke="#C97E33" stroke-width="1"/>
+            <text class="flag-text" x="313" y="111" fill="#F2C089">ÓPTIMO LOCAL</text>
+          </g>
+
+          <!-- METAHEURÍSTICA marker + flag (global optimum) -->
+          <g id="m-marker" class="fade-pop">
+            <circle cx="612" cy="98" r="10" fill="#8C90F2" opacity=".22" filter="url(#soft)"/>
+            <circle cx="612" cy="98" r="6.5" fill="#0C1015" stroke="#8C90F2" stroke-width="2.5"/>
+          </g>
+          <g id="m-flag" class="fade-pop">
+            <line x1="612" y1="98" x2="612" y2="62" stroke="#6B70E0" stroke-width="1.2" stroke-dasharray="2 2"/>
+            <rect x="544" y="40" width="132" height="22" rx="5" fill="#13141F" stroke="#6B70E0" stroke-width="1"/>
+            <text class="flag-text" x="557" y="55" fill="#B4B7F8">ÓPTIMO GLOBAL</text>
+          </g>
+        </svg>
+
+        <div class="legend">
+          <div class="legend-item"><span class="swatch amber"></span><span><b>Heurística</b> — regla directa, una sola trayectoria</span></div>
+          <div class="legend-item"><span class="swatch iris"></span><span><b>Metaheurística</b> — exploración guiada del espacio</span></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== DEFINICIONES ===================== -->
+  <section>
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">01 · Qué es cada una</div>
+        <h2>Definiciones</h2>
+      </div>
+      <div class="defs">
+        <div class="def amber reveal">
+          <div class="def-tag">Heurística</div>
+          <h3>Una regla práctica</h3>
+          <p class="lede">Una técnica diseñada para un <b>problema concreto</b>. Usa conocimiento del dominio para construir o mejorar una solución razonable en poco tiempo, sin garantizar que sea la mejor.</p>
+          <div class="behavior">
+            <span class="k">Cómo se comporta</span>
+            Sigue una trayectoria única —normalmente determinista— y termina en cuanto encuentra una buena solución o ya no puede mejorar. Es la lógica del «atajo sensato».
+          </div>
+        </div>
+        <div class="def iris reveal">
+          <div class="def-tag">Metaheurística</div>
+          <h3>Una estrategia de alto nivel</h3>
+          <p class="lede">Un marco <b>independiente del problema</b> que coordina heurísticas subordinadas para recorrer el espacio de búsqueda, equilibrando exploración y explotación, con mecanismos para escapar de óptimos locales.</p>
+          <div class="behavior">
+            <span class="k">Cómo se comporta</span>
+            Mantiene y perturba soluciones, suele ser estocástica y puede cruzar «valles» para alcanzar zonas que una regla directa nunca visitaría. El prefijo <em>meta-</em> significa <em>por encima de</em>.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== LA DIFERENCIA ESENCIAL ===================== -->
+  <section>
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">02 · Lado a lado</div>
+        <h2>La diferencia esencial</h2>
+      </div>
+      <div class="axes reveal">
+        <div class="axis-head">
+          <div class="col h">Heurística</div>
+          <div class="col mid">Dimensión</div>
+          <div class="col m">Metaheurística</div>
+        </div>
+        <div class="axis-row">
+          <div class="side h">Específica del problema</div>
+          <div class="label">Alcance</div>
+          <div class="side m">Independiente del problema</div>
+        </div>
+        <div class="axis-row">
+          <div class="side h">Resuelve directamente</div>
+          <div class="label">Nivel</div>
+          <div class="side m">Guía a otras heurísticas</div>
+        </div>
+        <div class="axis-row">
+          <div class="side h">Se atasca en ellos</div>
+          <div class="label">Óptimos locales</div>
+          <div class="side m">Diseñada para escaparlos</div>
+        </div>
+        <div class="axis-row">
+          <div class="side h">Normalmente determinista</div>
+          <div class="label">Comportamiento</div>
+          <div class="side m">Normalmente estocástica</div>
+        </div>
+        <div class="axis-row">
+          <div class="side h">Bajo</div>
+          <div class="label">Costo de cómputo</div>
+          <div class="side m">Alto</div>
+        </div>
+        <div class="axis-row">
+          <div class="side h">Se rediseña por problema</div>
+          <div class="label">Reutilización</div>
+          <div class="side m">Cambias operadores, no el marco</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== VENTAJAS Y DESVENTAJAS ===================== -->
+  <section>
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">03 · El balance</div>
+        <h2>Ventajas y desventajas</h2>
+      </div>
+      <div class="pc-grid">
+        <!-- Heurística -->
+        <div class="pc-card amber reveal">
+          <div class="pc-title"><span class="pc-dot"></span>Heurística</div>
+          <div class="pc-block">
+            <div class="pc-k pro">Ventajas</div>
+            <ul class="pc-list pro">
+              <li>Rápida y de bajo costo computacional.</li>
+              <li>Fácil de implementar y de explicar.</li>
+              <li>Aprovecha el conocimiento del problema.</li>
+              <li>Predecible y reproducible.</li>
+              <li>Ideal cuando necesitas una respuesta inmediata.</li>
+            </ul>
+          </div>
+          <div class="pc-block">
+            <div class="pc-k con">Desventajas</div>
+            <ul class="pc-list con">
+              <li>Se atasca en óptimos locales.</li>
+              <li>Sin garantía de calidad ni de optimalidad.</li>
+              <li>Específica del problema: no se generaliza.</li>
+              <li>Puede fallar en casos atípicos o de borde.</li>
+              <li>No explora alternativas fuera de su regla.</li>
+            </ul>
+          </div>
+        </div>
+        <!-- Metaheurística -->
+        <div class="pc-card iris reveal">
+          <div class="pc-title"><span class="pc-dot"></span>Metaheurística</div>
+          <div class="pc-block">
+            <div class="pc-k pro">Ventajas</div>
+            <ul class="pc-list pro">
+              <li>De propósito general: sirve para muchos problemas, incluso NP-difíciles.</li>
+              <li>Escapa de óptimos locales.</li>
+              <li>Maneja espacios grandes, no convexos o discontinuos.</li>
+              <li>No requiere derivadas ni supuestos fuertes.</li>
+              <li>Flexible: cambias los operadores, no el marco.</li>
+            </ul>
+          </div>
+          <div class="pc-block">
+            <div class="pc-k con">Desventajas</div>
+            <ul class="pc-list con">
+              <li>Costosa en tiempo y recursos.</li>
+              <li>Requiere ajustar hiperparámetros (<em>tuning</em>).</li>
+              <li>Estocástica: resultados difíciles de reproducir.</li>
+              <li>Sin garantía de óptimo global.</li>
+              <li>Puede ser excesiva para problemas simples.</li>
+              <li>Más difícil de depurar y validar.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== EJEMPLOS ===================== -->
+  <section>
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">04 · En la práctica</div>
+        <h2>Ejemplos típicos</h2>
+      </div>
+      <div class="ex-grid">
+        <div class="ex-col amber reveal">
+          <div class="ex-h"><span class="ex-bar"></span>Heurísticas</div>
+          <div class="chips">
+            <button class="chip" data-key="nn">Vecino más cercano (TSP)</button>
+            <button class="chip" data-key="dispatch">Reglas de despacho · SPT / EDD</button>
+            <button class="chip" data-key="savings">Ahorros · Clarke-Wright</button>
+            <button class="chip" data-key="alap">ALAP / ASAP</button>
+            <button class="chip" data-key="eoq">EOQ y reglas de inventario</button>
+            <button class="chip" data-key="greedy">Constructivos voraces (greedy)</button>
+          </div>
+        </div>
+        <div class="ex-col iris reveal">
+          <div class="ex-h"><span class="ex-bar"></span>Metaheurísticas</div>
+          <div class="chips">
+            <button class="chip" data-key="ga">Algoritmos genéticos / evolutivos</button>
+            <button class="chip" data-key="sa">Recocido simulado</button>
+            <button class="chip" data-key="tabu">Búsqueda tabú</button>
+            <button class="chip" data-key="pso">Enjambre de partículas (PSO)</button>
+            <button class="chip" data-key="aco">Colonia de hormigas (ACO)</button>
+            <button class="chip" data-key="grasp">GRASP</button>
+            <button class="chip" data-key="vns">Búsqueda en vecindad variable (VNS)</button>
+            <button class="chip" data-key="ils">Iterated Local Search</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel de descripción (se llena al hacer click) -->
+      <div id="ex-detail" class="ex-detail" aria-live="polite">
+        <div class="ex-detail-tag"></div>
+        <h3 class="ex-detail-name"></h3>
+        <p class="ex-detail-body"></p>
+        <p class="ex-detail-case"></p>
+      </div>
+      <p class="ex-hint">Toca cualquier ejemplo para ver una breve descripción.</p>
+    </div>
+  </section>
+
+  <!-- ===================== RELACIÓN / CIERRE ===================== -->
+  <section>
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">05 · Cómo se conectan</div>
+        <h2>No son rivales: trabajan juntas</h2>
+      </div>
+      <div class="relation reveal">
+        <p class="lead-line">Casi toda metaheurística orquesta heurísticas en su interior.</p>
+        <p>Un operador voraz, una búsqueda local, una regla de construcción: la <span class="iris-t">metaheurística</span> decide <em>cuándo diversificar y cuándo intensificar</em>, mientras la <span class="amber-t">heurística</span> hace el trabajo fino a nivel local. Una pone la estrategia; la otra, el músculo.</p>
+        <div class="caveat">
+          <span class="c-mark">NOTA · GARANTÍA</span>
+          <p>Ninguna de las dos garantiza el óptimo. Si necesitas esa garantía, recurres a métodos exactos como <code>MILP</code> o <code>CP-SAT</code> (branch &amp; bound), que la dan a cambio de mayor costo y peor escalamiento. Heurísticas y metaheurísticas cambian la garantía por <b>velocidad y escala</b>.</p>
+        </div>
+        <div class="caveat pure">
+          <span class="c-mark">EXCEPCIÓN · METAHEURÍSTICA PURA</span>
+          <p>El «casi» tiene una excepción. Una metaheurística <b>pura</b> no llama a ninguna heurística del dominio: le basta un punto de partida aleatorio, un operador genérico de perturbación o recombinación, y la función objetivo. El caso más claro es el <span class="iris-t">recocido simulado</span> —solo necesita saber perturbar la solución actual y evaluarla; no construye ni mejora con reglas del problema, su mecanismo de aceptar con probabilidad decreciente <em>es</em> toda la búsqueda. El <b>PSO</b> y un <b>algoritmo genético canónico</b> (sin búsqueda local) caen en la misma categoría. En cambio, GRASP, ACO, búsqueda tabú, VNS e ILS sí incrustan una heurística —construcción voraz o búsqueda local— en su núcleo.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <p>Heurística vs. Metaheurística — paisaje de soluciones · maximizando el valor objetivo</p>
+    </div>
+  </footer>
+
+<script>
+  // Scroll-reveal
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} });
+  },{threshold:.14});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+  // ----- Descripciones de los ejemplos -----
+  const EX = {
+    nn:{t:'amber',n:'Vecino más cercano (TSP)',
+      d:'Heurística constructiva para el problema del agente viajero: desde la ciudad actual, siempre salta a la más cercana sin visitar. Es rápida e intuitiva, pero su avidez la mete en «callejones» que obligan a saltos largos al final, así que suele quedar un <b>20–25 % por encima del óptimo</b>.',
+      c:'Trazar rápido la ruta de un repartidor que sale del CEDIS y debe pasar por 15 tiendas.'},
+    dispatch:{t:'amber',n:'Reglas de despacho · SPT / EDD',
+      d:'Reglas de prioridad para secuenciar trabajos en una máquina o taller. <b>SPT</b> (tiempo de proceso más corto) minimiza el tiempo de flujo medio; <b>EDD</b> (fecha de entrega más próxima) reduce la tardanza máxima. Decisiones puramente locales: eligen el siguiente trabajo sin visión del calendario completo.',
+      c:'Decidir el orden de las órdenes en una sola máquina cuando se acumulan pedidos urgentes.'},
+    savings:{t:'amber',n:'Algoritmo de ahorros · Clarke-Wright',
+      d:'Heurística clásica de ruteo de vehículos (VRP). Arranca con una ruta por cliente y las va fusionando según el «ahorro» que genera combinarlas, de mayor a menor, respetando la capacidad. Entrega buenas soluciones muy rápido y es la base de muchos sistemas de ruteo reales.',
+      c:'Asignar 80 entregas del día a una flota de camiones con capacidad limitada.'},
+    alap:{t:'amber',n:'ALAP / ASAP',
+      d:'Estrategias de programación de tareas con precedencias. <b>ASAP</b> agenda cada actividad lo antes posible; <b>ALAP</b> lo más tarde sin retrasar el proyecto. Juntas definen las holguras y la ruta crítica; en MRP fijan el escalonamiento de las órdenes según los lead times.',
+      c:'Programar las órdenes de un proyecto para conocer su holgura y su ruta crítica.'},
+    eoq:{t:'amber',n:'EOQ y reglas de inventario',
+      d:'La Cantidad Económica de Pedido es una fórmula cerrada que equilibra el costo de ordenar contra el de mantener para fijar el tamaño de lote óptimo. Con reglas como punto de reorden o (s, S) da políticas simples y robustas, aunque asume demanda estable y conocida.',
+      c:'Definir cuántas unidades pedir de un tornillo de alto volumen para minimizar el costo total.'},
+    greedy:{t:'amber',n:'Constructivos voraces (greedy)',
+      d:'Familia de heurísticas que arman la solución pieza por pieza, eligiendo en cada paso la opción que mejor se ve <b>ahora mismo</b>, sin reconsiderar. Son muy rápidas y fáciles de programar, pero esa miopía suele dejarlas atrapadas en óptimos locales.',
+      c:'Llenar un camión eligiendo primero los ítems de mayor valor por kilo.'},
+    ga:{t:'iris',n:'Algoritmos genéticos / evolutivos',
+      d:'Inspirados en la evolución biológica: mantienen una <b>población</b> de soluciones que evoluciona por selección, cruce (combinar dos «padres») y mutación. Exploran muchas regiones a la vez, lo que los hace fuertes en espacios grandes y multimodales, a costa de muchas evaluaciones.',
+      c:'Diseñar la mezcla de productos de una planta con cientos de combinaciones posibles.'},
+    sa:{t:'iris',n:'Recocido simulado (simulated annealing)',
+      d:'Imita el enfriamiento controlado de un metal. Acepta movimientos que <b>empeoran</b> con una probabilidad que baja conforme cae la «temperatura»: eso le permite escapar de óptimos locales al inicio y afinar al final. Simple, con pocos parámetros y muy usada.',
+      c:'Acomodar piezas en una placa de acero minimizando el desperdicio (nesting).'},
+    tabu:{t:'iris',n:'Búsqueda tabú',
+      d:'Una búsqueda local con memoria: mantiene una lista <b>tabú</b> de movimientos recientes para no regresar a soluciones ya visitadas y forzar la exploración de zonas nuevas. Muy efectiva en problemas combinatorios como secuenciación y ruteo.',
+      c:'Secuenciar trabajos en un taller de varias máquinas (job-shop) reduciendo el makespan.'},
+    pso:{t:'iris',n:'Enjambre de partículas (PSO)',
+      d:'Una población de «partículas» se mueve por el espacio guiándose por su mejor posición personal y la mejor del enjambre. Converge rápido y tiene pocos parámetros; es popular en optimización continua y en el ajuste de parámetros de otros modelos.',
+      c:'Calibrar los parámetros de un modelo de pronóstico de demanda.'},
+    aco:{t:'iris',n:'Colonia de hormigas (ACO)',
+      d:'Modela cómo las hormigas depositan feromona en los buenos caminos: las soluciones prometedoras refuerzan rastros que sesgan la búsqueda futura hacia ellas. Encaja de forma muy natural en problemas de rutas y grafos como el TSP o el VRP.',
+      c:'Optimizar rutas de reparto en una red urbana grande con muchos destinos.'},
+    grasp:{t:'iris',n:'GRASP',
+      d:'<b>Greedy Randomized Adaptive Search Procedure</b>: combina una construcción voraz <em>aleatorizada</em> (elige entre las mejores opciones, no solo la mejor) con una búsqueda local, repitiéndolo muchas veces. Cada arranque distinto diversifica; la búsqueda local intensifica.',
+      c:'Ubicar centros de distribución eligiendo entre muchas localidades candidatas.'},
+    vns:{t:'iris',n:'Búsqueda en vecindad variable (VNS)',
+      d:'Cambia <b>sistemáticamente</b> el tipo de vecindario cuando se estanca: si la búsqueda local ya no mejora, perturba con un movimiento mayor y reinicia. La idea clave es que un óptimo local para un vecindario no lo es para otro.',
+      c:'Mejorar una solución de ruteo que ya se estancó, probando vecindarios distintos.'},
+    ils:{t:'iris',n:'Iterated Local Search',
+      d:'Aplica búsqueda local, perturba la solución resultante con una «patada» controlada, y vuelve a optimizar; repite. Es un equilibrio elegante entre intensificar (búsqueda local) y diversificar (perturbación) con muy poca maquinaria.',
+      c:'Refinar una asignación de turnos perturbando y reoptimizando repetidamente.'}
+  };
+
+  const panel  = document.getElementById('ex-detail');
+  const elTag  = panel.querySelector('.ex-detail-tag');
+  const elName = panel.querySelector('.ex-detail-name');
+  const elBody = panel.querySelector('.ex-detail-body');
+  const elCase = panel.querySelector('.ex-detail-case');
+  let activeChip = null;
+
+  function showDetail(item){
+    panel.classList.remove('amber','iris');
+    panel.classList.add(item.t, 'show');
+    elTag.textContent  = item.t === 'amber' ? 'Heurística' : 'Metaheurística';
+    elName.textContent = item.n;
+    elBody.innerHTML   = item.d;
+    elCase.innerHTML   = '<span class="case-lbl">Caso</span><span>' + item.c + '</span>';
+  }
+  function hideDetail(){ panel.classList.remove('show'); }
+
+  document.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      const item = EX[chip.dataset.key];
+      if(!item) return;
+      if(activeChip === chip){            // segundo click en el mismo → cerrar
+        chip.classList.remove('active');
+        activeChip = null;
+        hideDetail();
+        return;
+      }
+      if(activeChip) activeChip.classList.remove('active');
+      chip.classList.add('active');
+      activeChip = chip;
+      showDetail(item);
+      panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+    });
+  });
+</script>
+</body>
+</html>
